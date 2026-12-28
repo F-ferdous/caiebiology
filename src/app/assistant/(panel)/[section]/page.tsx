@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SectionPlaceholder from "@/components/admin/SectionPlaceholder";
-import { adminSections, getAdminSection } from "@/lib/adminNav";
+import { assistantSections, getAdminSection } from "@/lib/adminNav";
 
 type Props = { params: Promise<{ section: string }> };
 
-// Assistants manage every section except the Assistants module itself
-const assistantSlugs = adminSections
-  .filter((s) => s.slug !== "assistants")
-  .map((s) => s.slug);
+// Assistants manage every section except the admin-only ones
+const assistantSlugs = assistantSections.map((s) => s.slug);
 
 // Sections with a dedicated page (e.g. /assistant/batches) are excluded —
 // their static route takes precedence over this placeholder.

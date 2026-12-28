@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Open access, matching the Firestore rules. The admin panel uploads receipts
+// and students upload avatars from the client without a Storage-authorized session.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{folder}/{allPaths=**} {
+      allow read, write: if folder != 'homepage';
+    }
+
+    // Homepage pictures: anyone can view, only the admin can change them.
+    match /homepage/{file} {
+      allow read;
+      allow write: if request.auth != null
+        && request.auth.token.email == 'admin@caiebiology.com';
+    }
+  }
+}

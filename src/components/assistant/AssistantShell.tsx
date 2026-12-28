@@ -8,18 +8,16 @@ import {
   getFirebaseAuth,
   isFirebaseConfigured,
 } from "@/lib/firebase";
-import { adminSections } from "@/lib/adminNav";
+import { assistantSections } from "@/lib/adminNav";
 import PanelShell, { type PanelNavItem } from "../admin/PanelShell";
 
 const navItems: PanelNavItem[] = [
   { href: "/assistant", label: "Dashboard", icon: "ti-layout-dashboard" },
-  ...adminSections
-    .filter((s) => s.slug !== "assistants")
-    .map((s) => ({
-      href: `/assistant/${s.slug}`,
-      label: s.label,
-      icon: s.icon,
-    })),
+  ...assistantSections.map((s) => ({
+    href: `/assistant/${s.slug}`,
+    label: s.label,
+    icon: s.icon,
+  })),
 ];
 
 export default function AssistantShell({ children }: { children: React.ReactNode }) {

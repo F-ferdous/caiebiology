@@ -1,9 +1,66 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { HomeContent } from "@/lib/homeContent";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./AISection.module.css";
+import SectionImage from "./SectionImage";
+
+/** Text between **double stars** is highlighted. */
+function highlighted(text: string) {
+  return text.split("**").map((part, i) =>
+    i % 2 ? <span key={i} className={styles.highlight}>{part}</span> : part
+  );
+}
+
+function SampleChat({ content }: { content: HomeContent["ai"] }) {
+  return (
+    <>
+      <div className={styles.chatHeader}>
+        <div className={styles.chatBadge}>
+          <i className="ti ti-sparkles" />
+          <span>CAIE-BIOLOGY AI</span>
+        </div>
+        <div className={styles.chatDots}>
+          <span /><span /><span />
+        </div>
+      </div>
+
+      <div className={styles.chatMessages}>
+        <div className={`${styles.chatMsg} ${styles.chatMsgUser}`}>
+          <p>{content.chatQuestion}</p>
+        </div>
+
+        <div className={`${styles.chatMsg} ${styles.chatMsgAI}`}>
+          <p>{highlighted(content.chatAnswer)}</p>
+          {content.chatTag && (
+            <div className={styles.chatMsgMeta}>
+              <i className="ti ti-check" /> {content.chatTag}
+            </div>
+          )}
+        </div>
+
+        <div className={`${styles.chatMsg} ${styles.chatMsgUser}`}>
+          <p>{content.chatFollowUp}</p>
+        </div>
+
+        <div className={styles.chatTyping}>
+          <span /><span /><span />
+        </div>
+      </div>
+
+      <div className={styles.chatInput}>
+        <span className={styles.chatPlaceholder}>Ask anything...</span>
+        <button className={styles.chatSend} aria-label="Send">
+          <i className="ti ti-send" />
+        </button>
+      </div>
+    </>
+  );
+}
 
 export default function AISection() {
+  const content = useHomeSection("ai");
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -23,21 +80,21 @@ export default function AISection() {
       <div className={`container ${styles.inner}`}>
         {/* Left: very short copy */}
         <div className={styles.content}>
-          <span className="section-label" style={{ color: "var(--red-200)" }}>AI-Powered</span>
+          <span className="section-label" style={{ color: "var(--red-200)" }}>{content.label}</span>
 
           <h2 id="ai-headline" className={styles.headline}>
-            Your 24/7<br />
-            <span className={styles.accent}>biology tutor</span>
+            {content.title}<br />
+            <span className={styles.accent}>{content.titleAccent}</span>
           </h2>
 
           <p className={styles.sub}>
-            CAIE-aligned AI that speaks exam language.
+            {content.sub}
           </p>
 
           {/* 3 feature pills — no paragraphs */}
           <div className={styles.pillRow}>
-            {["Q&A on any topic", "Lecture summaries", "Quiz generator", "Smart search"].map((p) => (
-              <span key={p} className={styles.featurePill}>
+            {content.pills.map((p, i) => (
+              <span key={i} className={styles.featurePill}>
                 <i className="ti ti-check" aria-hidden="true" />
                 {p}
               </span>
@@ -46,52 +103,13 @@ export default function AISection() {
 
           <a href="#signup" className="btn btn-ghost btn-lg" id="ai-cta" style={{ marginTop: "8px" }}>
             <i className="ti ti-sparkles" aria-hidden="true" />
-            Try Free
+            {content.cta}
           </a>
         </div>
 
-        {/* Right: Chat UI */}
+        {/* Right: admin picture, or the sample chat */}
         <div className={styles.chatDemo} aria-hidden="true">
-          <div className={styles.chatHeader}>
-            <div className={styles.chatBadge}>
-              <i className="ti ti-sparkles" />
-              <span>CAIE-BIOLOGY AI</span>
-            </div>
-            <div className={styles.chatDots}>
-              <span /><span /><span />
-            </div>
-          </div>
-
-          <div className={styles.chatMessages}>
-            <div className={`${styles.chatMsg} ${styles.chatMsgUser}`}>
-              <p>Explain ATP synthase in oxidative phosphorylation</p>
-            </div>
-
-            <div className={`${styles.chatMsg} ${styles.chatMsgAI}`}>
-              <p>
-                ATP synthase (Complex V) uses the <span className={styles.highlight}>proton gradient</span> from
-                the electron transport chain to synthesise ATP via chemiosmosis.
-              </p>
-              <div className={styles.chatMsgMeta}>
-                <i className="ti ti-check" /> CAIE A-Level · Unit 7
-              </div>
-            </div>
-
-            <div className={`${styles.chatMsg} ${styles.chatMsgUser}`}>
-              <p>Generate a quiz on this?</p>
-            </div>
-
-            <div className={styles.chatTyping}>
-              <span /><span /><span />
-            </div>
-          </div>
-
-          <div className={styles.chatInput}>
-            <span className={styles.chatPlaceholder}>Ask anything...</span>
-            <button className={styles.chatSend} aria-label="Send">
-              <i className="ti ti-send" />
-            </button>
-          </div>
+          {content.image ? <SectionImage image={content.image} /> : <SampleChat content={content} />}
         </div>
       </div>
     </section>

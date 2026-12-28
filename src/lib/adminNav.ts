@@ -3,6 +3,8 @@ export type AdminSection = {
   label: string;
   icon: string;
   description: string;
+  /** Hidden from the assistant portal. */
+  adminOnly?: boolean;
 };
 
 export const adminSections: AdminSection[] = [
@@ -17,6 +19,7 @@ export const adminSections: AdminSection[] = [
     label: "Assistants",
     icon: "ti-user-cog",
     description: "Manage teaching assistants and their access permissions.",
+    adminOnly: true,
   },
   {
     slug: "batches",
@@ -29,6 +32,13 @@ export const adminSections: AdminSection[] = [
     label: "Announcements",
     icon: "ti-speakerphone",
     description: "Post notices to all students, a class, or a batch — with push notifications.",
+  },
+  {
+    slug: "homepage",
+    label: "Homepage",
+    icon: "ti-home-edit",
+    description: "Edit the text and pictures of every section on the public homepage.",
+    adminOnly: true,
   },
   {
     slug: "resources",
@@ -61,6 +71,9 @@ export const adminSections: AdminSection[] = [
     description: "Schedule and manage full CAIE-style mock examinations.",
   },
 ];
+
+/** The sections teaching assistants get in their own portal. */
+export const assistantSections = adminSections.filter((s) => !s.adminOnly);
 
 export function getAdminSection(slug: string): AdminSection | undefined {
   return adminSections.find((s) => s.slug === slug);

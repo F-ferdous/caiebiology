@@ -2,29 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./AppCTA.module.css";
+import SectionImage from "./SectionImage";
 
 // Promotes installing the site as a PWA + enabling push notifications. The
 // actual install/enable flow lives in the signed-in dashboard (InstallGuide),
 // so this landing section drives people to sign up / log in.
-const perks = [
-  {
-    icon: "ti-device-mobile-down",
-    title: "Install like a real app",
-    text: "Add CAIE-BIOLOGY to your home screen — full-screen, fast, no App Store needed.",
-  },
-  {
-    icon: "ti-bell-ringing",
-    title: "Instant notifications",
-    text: "Get alerted the moment your teacher posts a notice for your class or batch.",
-  },
-  {
-    icon: "ti-bolt",
-    title: "Always up to date",
-    text: "Classes, resources, payments, and notices — all in your pocket, in sync.",
-  },
-];
-
 function PhoneMock() {
   return (
     <svg
@@ -98,6 +82,7 @@ function PhoneMock() {
 }
 
 export default function AppCTA() {
+  const content = useHomeSection("app");
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -117,25 +102,23 @@ export default function AppCTA() {
   }, []);
 
   return (
-    <section ref={ref} className={styles.section} aria-labelledby="appcta-headline">
+    <section ref={ref} className={styles.section} id="app" aria-labelledby="appcta-headline">
       <div className={styles.glow} aria-hidden="true" />
       <div className={`container ${styles.inner}`}>
         {/* Copy */}
         <div className={styles.content}>
-          <span className="section-label">Mobile app</span>
+          <span className="section-label">{content.label}</span>
           <h2 id="appcta-headline" className={styles.headline}>
-            Keep class in your pocket —<br />
-            <span className={styles.accent}>never miss a notice.</span>
+            {content.title}<br />
+            <span className={styles.accent}>{content.titleAccent}</span>
           </h2>
           <p className={styles.lead}>
-            Install CAIE-BIOLOGY straight to your phone&apos;s home screen and turn on
-            notifications. The instant your teacher posts an announcement for your class or
-            batch, it lands on your device — even when the app is closed.
+            {content.sub}
           </p>
 
           <ul className={styles.perks}>
-            {perks.map((p) => (
-              <li key={p.title} className={styles.perk}>
+            {content.perks.map((p, i) => (
+              <li key={i} className={styles.perk}>
                 <span className={styles.perkIcon} aria-hidden="true">
                   <i className={`ti ${p.icon}`} />
                 </span>
@@ -150,11 +133,11 @@ export default function AppCTA() {
           <div className={styles.actions}>
             <Link href="/signup" className="btn btn-primary btn-lg">
               <i className="ti ti-download" aria-hidden="true" />
-              Get the app
+              {content.primaryCta}
             </Link>
             <Link href="/login" className={`btn btn-lg ${styles.secondaryBtn}`}>
               <i className="ti ti-login-2" aria-hidden="true" />
-              I already have an account
+              {content.secondaryCta}
             </Link>
           </div>
           <p className={styles.footnote}>
@@ -168,7 +151,11 @@ export default function AppCTA() {
 
         {/* Phone visual */}
         <div className={styles.visual} aria-hidden="true">
-          <PhoneMock />
+          {content.image ? (
+            <div className={styles.picture}><SectionImage image={content.image} /></div>
+          ) : (
+            <PhoneMock />
+          )}
         </div>
       </div>
     </section>

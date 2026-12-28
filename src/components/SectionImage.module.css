@@ -1,0 +1,27 @@
+.image {
+  position: relative;
+  z-index: 0;
+  display: block;
+}
+
+.natural {
+  width: 100%;
+  height: auto;
+  max-height: 600px;
+  object-fit: contain;
+}
+
+.circle {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 1.5px solid var(--theme-border);
+}
+
+.icon {
+  width: 80px;
+  height: 80px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}

@@ -1,22 +1,18 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./International.module.css";
+import SectionImage from "./SectionImage";
 
-const regions = [
-  { name: "UK", flag: "🇬🇧", timezone: "GMT / BST", label: "Cambridge HQ", top: "12%", left: "46%" },
-  { name: "UAE", flag: "🇦🇪", timezone: "GST +4", label: "Middle East", top: "35%", left: "60%" },
-  { name: "Bangladesh", flag: "🇧🇩", timezone: "BST +6", label: "South Asia", top: "38%", left: "70%" },
-  { name: "Nigeria", flag: "🇳🇬", timezone: "WAT +1", label: "West Africa", top: "45%", left: "48%" },
-  { name: "Malaysia", flag: "🇲🇾", timezone: "MYT +8", label: "Southeast Asia", top: "48%", left: "77%" },
-  { name: "Pakistan", flag: "🇵🇰", timezone: "PKT +5", label: "South Asia", top: "33%", left: "65%" },
-];
-
-const perks = [
-  { icon: "ti-video", text: "Live + recorded sessions for all timezones" },
-  { icon: "ti-translate", text: "Multilingual support coming soon" },
-  { icon: "ti-file-certificate", text: "CAIE curriculum — globally recognised" },
-  { icon: "ti-device-laptop", text: "Study from any device, anywhere" },
+// Where the first countries sit on the globe illustration, by position
+const chipSpots = [
+  { top: "12%", left: "46%" },
+  { top: "35%", left: "60%" },
+  { top: "38%", left: "70%" },
+  { top: "45%", left: "48%" },
+  { top: "48%", left: "77%" },
+  { top: "33%", left: "65%" },
 ];
 
 function GlobeSVG() {
@@ -101,6 +97,9 @@ function GlobeSVG() {
 }
 
 export default function International() {
+  const content = useHomeSection("international");
+  const perkCount = content.perks.length;
+  const chipCount = content.image ? 0 : content.regions.length;
   const regionRefs = useRef<HTMLDivElement[]>([]);
   const perkRefs = useRef<HTMLLIElement[]>([]);
 
@@ -118,7 +117,7 @@ export default function International() {
       );
       obs.observe(el);
     });
-  }, []);
+  }, [perkCount, chipCount]); // rows added by the admin arrive after mount
 
   return (
     <section className={styles.section} id="international" aria-labelledby="international-headline">
@@ -127,41 +126,47 @@ export default function International() {
           {/* Left: globe + region chips */}
           <div className={styles.globeCol}>
             <div className={styles.globeWrap} aria-hidden="true">
-              <GlobeSVG />
+              {content.image ? (
+                <SectionImage image={content.image} />
+              ) : (
+                <>
+                  <GlobeSVG />
 
-              {/* Floating region chips overlaid on globe */}
-              {regions.map((r, i) => (
-                <div
-                  key={r.name}
-                  className={styles.regionChip}
-                  ref={(el) => { if (el) regionRefs.current[i] = el; }}
-                  style={{ top: r.top, left: r.left }}
-                >
-                  <span className={styles.regionFlag}>{r.flag}</span>
-                  <div>
-                    <p className={styles.regionName}>{r.name}</p>
-                    <p className={styles.regionTz}>{r.timezone}</p>
-                  </div>
-                </div>
-              ))}
+                  {/* Floating region chips overlaid on globe */}
+                  {content.regions.slice(0, chipSpots.length).map((r, i) => (
+                    <div
+                      key={i}
+                      className={styles.regionChip}
+                      ref={(el) => { if (el) regionRefs.current[i] = el; }}
+                      style={chipSpots[i]}
+                    >
+                      <span className={styles.regionFlag}>{r.flag}</span>
+                      <div>
+                        <p className={styles.regionName}>{r.name}</p>
+                        <p className={styles.regionTz}>{r.timezone}</p>
+                      </div>
+                    </div>
+                  ))}
+                </>
+              )}
             </div>
           </div>
 
           {/* Right: copy */}
           <div className={styles.contentCol}>
-            <span className="section-label">Global Access</span>
+            <span className="section-label">{content.label}</span>
             <h2 id="international-headline" className={styles.headline}>
-              Study from
+              {content.title}
               <br />
-              <span className={styles.accent}>anywhere</span>
+              <span className={styles.accent}>{content.titleAccent}</span>
               <br />
-              in the world.
+              {content.titleEnd}
             </h2>
 
             <ul className={styles.perkList} role="list">
-              {perks.map((p, i) => (
+              {content.perks.map((p, i) => (
                 <li
-                  key={p.text}
+                  key={i}
                   className={styles.perkItem}
                   ref={(el) => { if (el) perkRefs.current[i] = el; }}
                 >
@@ -175,8 +180,8 @@ export default function International() {
 
             {/* Region flag strip */}
             <div className={styles.flagStrip}>
-              {regions.map((r) => (
-                <span key={r.name} className={styles.flagItem} title={r.label}>
+              {content.regions.map((r, i) => (
+                <span key={i} className={styles.flagItem} title={r.timezone}>
                   <span className={styles.flagEmoji}>{r.flag}</span>
                   <span className={styles.flagName}>{r.name}</span>
                 </span>
@@ -185,7 +190,7 @@ export default function International() {
 
             <a href="#signup" className="btn btn-primary" id="intl-cta">
               <i className="ti ti-world" aria-hidden="true" />
-              Join from Anywhere
+              {content.cta}
             </a>
           </div>
         </div>

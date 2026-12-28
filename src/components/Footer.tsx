@@ -1,9 +1,16 @@
+"use client";
+
 import Link from "next/link";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./Footer.module.css";
 
+// Badge icons, by position
+const badgeIcons = ["ti-certificate", "ti-shield-check"];
+
 export default function Footer() {
+  const content = useHomeSection("footer");
   return (
-    <footer className={styles.footer} role="contentinfo">
+    <footer className={styles.footer} id="footer" role="contentinfo">
       <div className={`container ${styles.inner}`}>
         {/* Brand + tagline */}
         <div className={styles.brand}>
@@ -17,18 +24,11 @@ export default function Footer() {
             </span>
           </a>
           <p className={styles.tagline}>
-            CAIE-BIOLOGY is a dedicated biology learning platform for Cambridge
-            (CAIE) students — IGCSE, AS &amp; A Level. Join live batches taught in
-            small groups, access curated notes and past-paper resources, and get
-            instant help from an AI tutor trained on the CAIE syllabus.
+            {content.tagline}
           </p>
           <div className={styles.social}>
-            {[
-              { icon: "ti-brand-twitter", label: "Twitter" },
-              { icon: "ti-brand-instagram", label: "Instagram" },
-              { icon: "ti-brand-youtube", label: "YouTube" },
-            ].map((s) => (
-              <a key={s.label} href="#" className={styles.socialLink} aria-label={s.label}>
+            {content.social.map((s, i) => (
+              <a key={i} href={s.href} className={styles.socialLink} aria-label={s.label}>
                 <i className={`ti ${s.icon}`} aria-hidden="true" />
               </a>
             ))}
@@ -60,8 +60,8 @@ export default function Footer() {
           <div>
             <h3 className={styles.groupTitle}>Company</h3>
             <ul role="list">
-              {["About", "Blog", "Privacy", "Terms"].map((l) => (
-                <li key={l}><a href="#" className={styles.link}>{l}</a></li>
+              {content.companyLinks.map((l, i) => (
+                <li key={i}><a href={l.href} className={styles.link}>{l.label}</a></li>
               ))}
             </ul>
           </div>
@@ -70,10 +70,14 @@ export default function Footer() {
 
       {/* Bottom bar — from design system reference */}
       <div className={`container ${styles.bottom}`}>
-        <p className={styles.copyright}>© {new Date().getFullYear()} CAIE-BIOLOGY. All rights reserved.</p>
+        {/* The year is baked in at build time and may differ on the client */}
+        <p className={styles.copyright} suppressHydrationWarning>© {new Date().getFullYear()} CAIE-BIOLOGY. All rights reserved.</p>
         <div className={styles.certBadges}>
-          <span className={styles.certBadge}><i className="ti ti-certificate" aria-hidden="true" />CAIE Aligned</span>
-          <span className={styles.certBadge}><i className="ti ti-shield-check" aria-hidden="true" />GDPR Compliant</span>
+          {content.badges.map((b, i) => (
+            <span key={i} className={styles.certBadge}>
+              <i className={`ti ${badgeIcons[i % badgeIcons.length]}`} aria-hidden="true" />{b}
+            </span>
+          ))}
         </div>
       </div>
     </footer>

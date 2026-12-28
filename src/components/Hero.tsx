@@ -2,10 +2,16 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./Hero.module.css";
+import SectionImage from "./SectionImage";
 import BioIllustration from "@/components/BioIllustration";
 
+/** Short headlines stay on one line; longer ones must wrap to fit a phone. */
+const lineStyle = (text: string) => (text.length <= 18 ? { whiteSpace: "nowrap" as const } : undefined);
+
 export default function Hero() {
+  const content = useHomeSection("hero");
   const headlineRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
@@ -35,44 +41,44 @@ export default function Hero() {
           <div className={styles.eyebrow}>
             <span className={styles.eyebrowDot} aria-hidden="true" />
             <span>
-              <span style={{ color: "var(--theme-dark-text)" }}>Learn. Practice. </span>
-              Excel.
+              <span style={{ color: "var(--theme-dark-text)" }}>{content.eyebrowLead} </span>
+              {content.eyebrowAccent}
             </span>
           </div>
 
           <h1 id="hero-headline" className={styles.headline} ref={headlineRef}>
-            <span data-word className={styles.word} style={{ whiteSpace: "nowrap" }}>Master Biology.</span>
+            <span data-word className={styles.word} style={lineStyle(content.headline)}>{content.headline}</span>
             <br />
-            <span data-word className={`${styles.word} ${styles.wordSmall}`}>Powered by </span>
-            <span data-word className={`${styles.word} ${styles.wordAccent}`} style={{ whiteSpace: "nowrap" }}>Knowledge and AI.</span>
+            <span data-word className={`${styles.word} ${styles.wordSmall}`}>{content.headlineSmall}</span>{" "}
+            <span data-word className={`${styles.word} ${styles.wordAccent}`} style={lineStyle(content.headlineAccent)}>{content.headlineAccent}</span>
           </h1>
 
           <p className={styles.sub}>
-            Biology education built for CAIE — resources, live classes &amp; AI tutoring in one place.
+            {content.sub}
           </p>
 
           <div className={styles.ctaRow}>
             <Link href="/signup" className="btn btn-primary btn-lg" id="hero-cta-primary">
               <i className="ti ti-books" aria-hidden="true" />
-              Join a Batch
+              {content.primaryCta}
             </Link>
             <Link href="/features" className={`btn btn-lg ${styles.ctaGhost}`} id="hero-cta-secondary">
-              See Features
+              {content.secondaryCta}
               <i className="ti ti-arrow-right" aria-hidden="true" />
             </Link>
           </div>
 
           {/* Compact pill badges — from design system inspiration */}
           <div className={styles.pills}>
-            {["Biology · EdTech", "Teacher + Student", "AI-Powered", "CAIE Aligned"].map((p) => (
-              <span key={p} className={styles.pill}>{p}</span>
+            {content.pills.map((p, i) => (
+              <span key={i} className={styles.pill}>{p}</span>
             ))}
           </div>
         </div>
 
-        {/* Right: animated SVG illustration */}
+        {/* Right: admin picture, or the animated SVG illustration */}
         <div className={styles.right} aria-hidden="true">
-          <BioIllustration />
+          {content.image ? <SectionImage image={content.image} /> : <BioIllustration />}
         </div>
       </div>
 

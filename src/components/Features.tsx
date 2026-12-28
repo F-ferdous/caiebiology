@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./Features.module.css";
+import SectionImage from "./SectionImage";
 
 /* Inline SVGs for each feature — large, bold, single-color */
 const ResourceSVG = () => (
@@ -97,42 +99,11 @@ const AnalyticsSVG = () => (
   </svg>
 );
 
-const features = [
-  {
-    label: "Resources",
-    sublabel: "CAIE-aligned notes & past papers",
-    icon: <ResourceSVG />,
-    bg: "var(--theme-bg-card)",
-    border: "var(--theme-border)",
-    dark: false,
-  },
-  {
-    label: "Live Classes",
-    sublabel: "Join & teach in real time",
-    icon: <ClassSVG />,
-    bg: "var(--theme-bg-card)",
-    border: "var(--theme-border)",
-    dark: false,
-  },
-  {
-    label: "AI Tutor",
-    sublabel: "Ask anything, anytime",
-    icon: <AISvg />,
-    bg: "var(--theme-bg-card)",
-    border: "var(--theme-border)",
-    dark: false,
-  },
-  {
-    label: "Analytics",
-    sublabel: "Track every student's progress",
-    icon: <AnalyticsSVG />,
-    bg: "var(--theme-bg-card)",
-    border: "var(--theme-border)",
-    dark: false,
-  },
-];
+/* Built-in illustration per card, used until the admin uploads a picture */
+const illustrations = [<ResourceSVG key="r" />, <ClassSVG key="c" />, <AISvg key="a" />, <AnalyticsSVG key="n" />];
 
 export default function Features() {
+  const content = useHomeSection("features");
   const refs = useRef<HTMLDivElement[]>([]);
 
   useEffect(() => {
@@ -153,28 +124,30 @@ export default function Features() {
       <div className="container">
         {/* Minimal header — label only */}
         <div className={styles.header}>
-          <span className="section-label" id="features-label">What&apos;s Inside</span>
+          <span className="section-label" id="features-label">{content.label}</span>
           <h2 className={styles.title}>
-            Four tools.<br />
-            <span className={styles.accent}>One platform.</span>
+            {content.title}<br />
+            <span className={styles.accent}>{content.titleAccent}</span>
           </h2>
         </div>
 
         {/* Feature grid — 4 cards with big SVG icon + short label */}
         <div className={styles.grid}>
-          {features.map((f, i) => (
+          {content.items.map((f, i) => (
             <div
-              key={f.label}
+              key={i}
               className={styles.card}
               ref={(el) => { if (el) refs.current[i] = el; }}
               style={{
-                background: f.bg,
-                borderColor: f.border,
+                background: "var(--theme-bg-card)",
+                borderColor: "var(--theme-border)",
               }}
             >
-              <div className={styles.iconWrap}>{f.icon}</div>
-              <p className={`${styles.cardLabel} ${f.dark ? styles.cardLabelDark : ""}`}>{f.label}</p>
-              <p className={`${styles.cardSub} ${f.dark ? styles.cardSubDark : ""}`}>{f.sublabel}</p>
+              <div className={styles.iconWrap}>
+                {f.image ? <SectionImage image={f.image} shape="icon" /> : illustrations[i]}
+              </div>
+              <p className={styles.cardLabel}>{f.title}</p>
+              <p className={styles.cardSub}>{f.text}</p>
             </div>
           ))}
         </div>

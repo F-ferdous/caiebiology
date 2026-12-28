@@ -14,12 +14,17 @@
  *   class   → those whose `class` matches
  *   batch   → those in `batchId`
  *   student → the one `studentId` (student + their parents)
+ *   groups  → anyone whose class is in `classes` OR whose batch is in `batchIds`
+ *
+ * Drafts (`status: "draft"`) are not sent. A draft is pushed the first time it
+ * is published (`sendOnPublish`); `pushedAt` stops a re-publish or an edit from
+ * alerting students twice.
  *
  * Messages are sent data-only so the client service worker
  * (public/firebase-messaging-sw.js) builds the visible notification — avoids a
  * duplicate. Requires the Blaze plan. Deploy: firebase deploy --only functions
  */
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const { setGlobalOptions } = require("firebase-functions/v2");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { defineSecret } = require("firebase-functions/params");
@@ -46,45 +51,72 @@ const DEAD_TOKEN_CODES = new Set([
 exports.sendNotification = onDocumentCreated("Notifications/{id}", async (event) => {
   const snap = event.data;
   if (!snap) return;
-
   const n = snap.data() || {};
+  if (n.status === "draft") return;
+  await pushNotification(event.params.id, n);
+  await snap.ref.update({ pushedAt: FieldValue.serverTimestamp() }).catch(() => {});
+});
+
+exports.sendOnPublish = onDocumentUpdated("Notifications/{id}", async (event) => {
+  const before = event.data?.before.data() || {};
+  const after = event.data?.after.data() || {};
+  if (before.status !== "draft" || after.status !== "published" || after.pushedAt) return;
+  await pushNotification(event.params.id, after);
+  await event.data.after.ref.update({ pushedAt: FieldValue.serverTimestamp() }).catch(() => {});
+});
+
+// Firestore caps `in` filters at 30 values.
+const IN_LIMIT = 30;
+
+async function pushNotification(id, n) {
   const title = (n.title || "CAIE-BIOLOGY").toString();
   const body = (n.body || "").toString();
   const target = n.target || "all";
   const type = (n.type || "announcement").toString();
   const url = (n.url || "/student/notices").toString();
 
-  // Narrow a PushTokens query to the notification's audience. Equality-only, so
-  // no composite index is required.
-  const applyTarget = (base) => {
-    if (target === "class") return base.where("class", "==", n.class);
-    if (target === "batch") return base.where("batchId", "==", n.batchId);
-    if (target === "student") return base.where("studentId", "==", n.studentId);
-    return base; // "all"
-  };
-
   if (target === "class" && !n.class) {
-    return logger.warn("class notification with no class", { id: event.params.id });
+    return logger.warn("class notification with no class", { id });
   }
   if (target === "batch" && !n.batchId) {
-    return logger.warn("batch notification with no batchId", { id: event.params.id });
+    return logger.warn("batch notification with no batchId", { id });
   }
   if (target === "student" && !n.studentId) {
-    return logger.warn("student notification with no studentId", { id: event.params.id });
+    return logger.warn("student notification with no studentId", { id });
   }
-  if (!["all", "class", "batch", "student"].includes(target)) {
+  if (!["all", "class", "batch", "student", "groups"].includes(target)) {
     return logger.warn("unknown notification target", { target });
   }
 
-  // Both students and their parents receive the alert.
+  // Both students and their parents receive the alert. Queries filter on one
+  // field only (role is checked in memory), so no composite index is required.
   const tokens = db.collection("PushTokens");
-  const [studentDocs, parentDocs] = await Promise.all([
-    applyTarget(tokens.where("role", "==", "student")).get(),
-    applyTarget(tokens.where("role", "==", "parent")).get(),
-  ]);
-  const tokenDocs = [...studentDocs.docs, ...parentDocs.docs];
+  const queries = [];
+  if (target === "all") queries.push(tokens);
+  if (target === "class") queries.push(tokens.where("class", "==", n.class));
+  if (target === "batch") queries.push(tokens.where("batchId", "==", n.batchId));
+  if (target === "student") queries.push(tokens.where("studentId", "==", n.studentId));
+  if (target === "groups") {
+    const inChunks = (field, values) => {
+      for (let i = 0; i < values.length; i += IN_LIMIT) {
+        queries.push(tokens.where(field, "in", values.slice(i, i + IN_LIMIT)));
+      }
+    };
+    inChunks("class", (n.classes || []).filter(Boolean));
+    inChunks("batchId", (n.batchIds || []).filter(Boolean));
+  }
+
+  const snaps = await Promise.all(queries.map((q) => q.get()));
+  const byId = new Map();
+  for (const s of snaps) {
+    for (const d of s.docs) {
+      const role = d.get("role");
+      if (role === "student" || role === "parent") byId.set(d.id, d);
+    }
+  }
+  const tokenDocs = [...byId.values()];
   if (tokenDocs.length === 0) {
-    return logger.info("no matching push tokens", { id: event.params.id, target, type });
+    return logger.info("no matching push tokens", { id, target, type });
   }
 
   const message = {
@@ -93,7 +125,7 @@ exports.sendNotification = onDocumentCreated("Notifications/{id}", async (event)
       body,
       url,
       type,
-      tag: `${type}-${event.params.id}`,
+      tag: `${type}-${id}`,
     },
     webpush: {
       headers: { Urgency: "high", TTL: "86400" },
@@ -122,14 +154,14 @@ exports.sendNotification = onDocumentCreated("Notifications/{id}", async (event)
   await Promise.all(deadRefs.map((ref) => ref.delete().catch(() => {})));
 
   logger.info("notification push sent", {
-    id: event.params.id,
+    id,
     type,
     target,
     matched: tokenDocs.length,
     sent,
     pruned: deadRefs.length,
   });
-});
+}
 
 /* ──────────────────────────────────────────────────────────────────────────
  * askTutor — the AI Biology tutor.

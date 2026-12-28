@@ -5,6 +5,8 @@ import Link from "next/link";
 import { collection, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import {
+  compareNotifications,
+  isNotificationLive,
   notificationAudience,
   notificationMatchesStudent,
   notifyTypeMeta,
@@ -45,13 +47,17 @@ export default function StudentNotices() {
     );
   }, []);
 
-  const visible = notices.filter((n) =>
-    notificationMatchesStudent(n, {
-      id: student.id,
-      class: student.class,
-      batchId: student.batchId,
-    })
-  );
+  // Drafts and expired notices stay hidden; pinned ones float to the top.
+  const visible = notices
+    .filter((n) => isNotificationLive(n))
+    .filter((n) =>
+      notificationMatchesStudent(n, {
+        id: student.id,
+        class: student.class,
+        batchId: student.batchId,
+      })
+    )
+    .sort(compareNotifications);
 
   return (
     <div className={adminStyles.dashboard}>
@@ -93,6 +99,7 @@ export default function StudentNotices() {
                   </div>
                   <div className={styles.itemBody}>
                     <div className={styles.itemTitle}>
+                      {n.pinned && <i className="ti ti-pin" aria-label="Pinned" />}{" "}
                       <Link href={n.url || meta.url} className={styles.itemLink}>
                         {n.title}
                       </Link>

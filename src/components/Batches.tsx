@@ -10,6 +10,7 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./Batches.module.css";
 
 type Batch = {
@@ -111,6 +112,7 @@ function BatchCard({ batch, index }: { batch: Batch; index: number }) {
 }
 
 export default function Batches({ showAll = false }: { showAll?: boolean }) {
+  const content = useHomeSection("batches");
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(isFirebaseConfigured);
 
@@ -140,19 +142,19 @@ export default function Batches({ showAll = false }: { showAll?: boolean }) {
         {/* Header */}
         <div className={styles.header}>
           <div>
-            <span className="section-label">Enrol Now</span>
+            <span className="section-label">{content.label}</span>
             <h2 id="batches-headline" className={styles.title}>
-              {showAll ? <>All <span className={styles.accent}>Batches</span></> : <>Current <span className={styles.accent}>Batches</span></>}
+              {showAll ? <>All <span className={styles.accent}>Batches</span></> : <>{content.title} <span className={styles.accent}>{content.titleAccent}</span></>}
             </h2>
           </div>
-          <p className={styles.sub}>Small groups. Real results.</p>
+          {content.sub && <p className={styles.sub}>{content.sub}</p>}
         </div>
 
         {loading ? (
           <p className={styles.emptyState}>Loading batches…</p>
         ) : visible.length === 0 ? (
           <p className={styles.emptyState}>
-            No batches are open right now — new batches are announced here first. Check back soon.
+            {content.emptyText}
           </p>
         ) : (
           <div className={styles.grid}>

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { collection, onSnapshot, orderBy, query, Timestamp } from "firebase/firestore";
 import { getFirebaseDb, isFirebaseConfigured } from "@/lib/firebase";
 import {
+  compareNotifications,
+  isNotificationLive,
   notificationAudience,
   notificationMatchesStudent,
   notifyTypeMeta,
@@ -47,13 +49,17 @@ export default function ParentNotices() {
     );
   }, []);
 
-  const visible = notices.filter((n) =>
-    notificationMatchesStudent(n, {
-      id: child.id,
-      class: child.class,
-      batchId: child.batchId,
-    })
-  );
+  // Drafts and expired notices stay hidden; pinned ones float to the top.
+  const visible = notices
+    .filter((n) => isNotificationLive(n))
+    .filter((n) =>
+      notificationMatchesStudent(n, {
+        id: child.id,
+        class: child.class,
+        batchId: child.batchId,
+      })
+    )
+    .sort(compareNotifications);
 
   return (
     <div className={adminStyles.dashboard}>
@@ -103,7 +109,9 @@ export default function ParentNotices() {
                     <i className={`ti ${meta.icon}`} />
                   </div>
                   <div className={styles.itemBody}>
-                    <div className={styles.itemTitle}>{n.title}</div>
+                    <div className={styles.itemTitle}>
+                      {n.pinned && <i className="ti ti-pin" aria-label="Pinned" />} {n.title}
+                    </div>
                     <div className={styles.itemMeta} style={{ whiteSpace: "pre-wrap" }}>
                       {n.body}
                     </div>

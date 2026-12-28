@@ -2,9 +2,17 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./CTASection.module.css";
 
+const stackCards = [
+  { className: styles.stackCardA, icon: "ti-certificate" },
+  { className: styles.stackCardB, icon: "ti-users" },
+  { className: styles.stackCardC, icon: "ti-star" },
+];
+
 export default function CTASection() {
+  const content = useHomeSection("cta");
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -18,53 +26,43 @@ export default function CTASection() {
   }, []);
 
   return (
-    <section ref={ref} className={styles.section} aria-labelledby="cta-headline">
+    <section ref={ref} className={styles.section} id="start" aria-labelledby="cta-headline">
       <div className={styles.grid} aria-hidden="true" />
       <div className={styles.glow} aria-hidden="true" />
 
       <div className={`container ${styles.inner}`}>
         {/* Short copy */}
         <div className={styles.content}>
-          <span className="section-label" style={{ color: "var(--red-200)" }}>Start today</span>
+          <span className="section-label" style={{ color: "var(--red-200)" }}>{content.label}</span>
           <h2 id="cta-headline" className={styles.headline}>
-            Biology excellence<br />
-            <span className={styles.accent}>starts here.</span>
+            {content.title}<br />
+            <span className={styles.accent}>{content.titleAccent}</span>
           </h2>
           <div className={styles.actions}>
             <Link href="/signup" className="btn btn-primary btn-lg" id="cta-student">
               <i className="ti ti-books" aria-hidden="true" />
-              Join as Student
+              {content.cta}
             </Link>
           </div>
-          <p className={styles.footnote}>
-            <i className="ti ti-shield-check" aria-hidden="true" />
-            Free to start · No credit card
-          </p>
+          {content.footnote && (
+            <p className={styles.footnote}>
+              <i className="ti ti-shield-check" aria-hidden="true" />
+              {content.footnote}
+            </p>
+          )}
         </div>
 
         {/* Visual: 3-card stack */}
         <div className={styles.cardStack} aria-hidden="true">
-          <div className={`${styles.stackCard} ${styles.stackCardA}`}>
-            <i className="ti ti-certificate" />
-            <div>
-              <p className={styles.stackVal}>98%</p>
-              <p className={styles.stackLabel}>Pass Rate</p>
+          {content.stats.map((stat, i) => (
+            <div key={i} className={`${styles.stackCard} ${stackCards[i].className}`}>
+              <i className={`ti ${stackCards[i].icon}`} />
+              <div>
+                <p className={styles.stackVal}>{stat.value}</p>
+                <p className={styles.stackLabel}>{stat.label}</p>
+              </div>
             </div>
-          </div>
-          <div className={`${styles.stackCard} ${styles.stackCardB}`}>
-            <i className="ti ti-users" />
-            <div>
-              <p className={styles.stackVal}>2,400+</p>
-              <p className={styles.stackLabel}>Students</p>
-            </div>
-          </div>
-          <div className={`${styles.stackCard} ${styles.stackCardC}`}>
-            <i className="ti ti-star" />
-            <div>
-              <p className={styles.stackVal}>4.9/5</p>
-              <p className={styles.stackLabel}>Rating</p>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </section>

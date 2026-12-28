@@ -1,34 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useHomeSection } from "@/lib/homeContentStore";
 import styles from "./ParentsCorner.module.css";
+import SectionImage from "./SectionImage";
 
-const features = [
-  {
-    icon: "ti-chart-line",
-    title: "Live Progress Reports",
-    desc: "Weekly grade snapshots & attendance — at a glance.",
-    svgColor: "#43A047",
-  },
-  {
-    icon: "ti-message-circle",
-    title: "Direct Messaging",
-    desc: "Reach the instructor anytime through the parent portal.",
-    svgColor: "#1976D2",
-  },
-  {
-    icon: "ti-bell",
-    title: "Instant Alerts",
-    desc: "Missed class, low score, or assignment due — you're notified first.",
-    svgColor: "#F57C00",
-  },
-  {
-    icon: "ti-lock",
-    title: "Safe & Private",
-    desc: "GDPR compliant. No third-party data sharing. Ever.",
-    svgColor: "#A51212",
-  },
-];
+// Card accents, by position
+const cardColors = ["#43A047", "#1976D2", "#F57C00", "#A51212"];
 
 function PhoneMockup() {
   return (
@@ -97,6 +75,8 @@ function PhoneMockup() {
 }
 
 export default function ParentsCorner() {
+  const content = useHomeSection("parents");
+  const cardCount = content.items.length;
   const cardRefs = useRef<HTMLDivElement[]>([]);
 
   useEffect(() => {
@@ -113,7 +93,7 @@ export default function ParentsCorner() {
       );
       obs.observe(el);
     });
-  }, []);
+  }, [cardCount]); // cards added by the admin arrive after mount
 
   return (
     <section className={styles.section} id="parents" aria-labelledby="parents-headline">
@@ -121,33 +101,36 @@ export default function ParentsCorner() {
         <div className={styles.inner}>
           {/* Left: text + feature grid */}
           <div className={styles.contentCol}>
-            <span className="section-label">For Parents</span>
+            <span className="section-label">{content.label}</span>
             <h2 id="parents-headline" className={styles.headline}>
-              Always in the
+              {content.title}
               <br />
-              <span className={styles.accent}>loop.</span>
+              <span className={styles.accent}>{content.titleAccent}</span>
             </h2>
 
             <p className={styles.sub}>
-              Full visibility into your child&apos;s biology journey — from your phone.
+              {content.sub}
             </p>
 
             <div className={styles.featureGrid}>
-              {features.map((f, i) => (
-                <div
-                  key={f.title}
-                  className={styles.featureCard}
-                  ref={(el) => { if (el) cardRefs.current[i] = el; }}
-                >
-                  <div className={styles.featureIcon} style={{ background: `${f.svgColor}18`, borderColor: `${f.svgColor}30` }}>
-                    <i className={`ti ${f.icon}`} aria-hidden="true" style={{ color: f.svgColor }} />
+              {content.items.map((f, i) => {
+                const color = cardColors[i % cardColors.length];
+                return (
+                  <div
+                    key={i}
+                    className={styles.featureCard}
+                    ref={(el) => { if (el) cardRefs.current[i] = el; }}
+                  >
+                    <div className={styles.featureIcon} style={{ background: `${color}18`, borderColor: `${color}30` }}>
+                      <i className={`ti ${f.icon}`} aria-hidden="true" style={{ color }} />
+                    </div>
+                    <div>
+                      <p className={styles.featureTitle}>{f.title}</p>
+                      <p className={styles.featureDesc}>{f.text}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className={styles.featureTitle}>{f.title}</p>
-                    <p className={styles.featureDesc}>{f.desc}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -155,7 +138,7 @@ export default function ParentsCorner() {
           <div className={styles.phoneCol} aria-hidden="true">
             <div className={styles.phoneWrap}>
               <div className={styles.phoneGlow} />
-              <PhoneMockup />
+              {content.image ? <SectionImage image={content.image} /> : <PhoneMockup />}
             </div>
           </div>
         </div>
